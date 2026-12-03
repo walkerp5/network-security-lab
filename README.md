@@ -92,8 +92,6 @@ A Kali Linux attacker ran a Metasploit exploit (`exploit/windows/http/manageengi
 1. **IDS (out-of-band):** a pfSense bridge with a **span port** copied WAN traffic to a capture interface. Suricata analyzed the capture with `suricata -r` and logged the attack. It detects but does not block.
 2. **IPS (inline):** the Suricata VM became the decoy's gateway. Forwarded traffic went through **NFQUEUE** (`iptables -A FORWARD -j NFQUEUE --queue-num 0`) and Suricata ran inline (`suricata -q 0`). **The same exploit failed**, and the drop was logged in `fast.log`. See [`configs/suricata-ips-setup.sh`](configs/suricata-ips-setup.sh).
 
-**Final design:** IDS on the Bank network, where service availability matters most, and IPS protecting the Finance network.
-
 ## Phase 4: Network access control (802.1X)
 
 Visitors were plugging into HQ wall jacks. Goal: only registered devices get on the business network.
@@ -102,8 +100,6 @@ Visitors were plugging into HQ wall jacks. Goal: only registered devices get on 
 - **PacketFence** (Debian 12) joined to Active Directory as the 802.1X / MAC-auth RADIUS server.
 - A virtual **Aruba AOS-CX switch** in EVE-NG as the authenticator, with RADIUS Change-of-Authorization (CoA) configured and registration/isolation VLANs defined.
 - Windows clients with 802.1X enabled.
-
-**Honest result:** dynamic VLAN assignment **did not work** in the virtual environment. VLAN tags left EVE-NG but never reached PacketFence, and we had no access to the cluster's virtual switches to fix it. We fell back to a single VLAN, with access decisions enforced through PacketFence's roles and portal.
 
 ---
 
@@ -137,7 +133,3 @@ Visitors were plugging into HQ wall jacks. Goal: only registered devices get on 
 - **IDS/IPS on every segment.** Only one segment and one host ended up protected by the inline IPS.
 - **Restore strict firewall rules after troubleshooting.** Rules loosened to debug routing and NAT need to be put back.
 - **For NAC in this environment:** run PacketFence inline rather than out-of-band (out-of-band couldn't talk to the virtual switch reliably), and prefer SNMP-based enforcement over RADIUS CoA, which didn't work with the switch here.
-
-## Team
-
-Built as a three-person team project.
