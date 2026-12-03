@@ -85,6 +85,8 @@ Remote WireGuard users reach HQ through a second IPsec phase-2 entry on the NYâ†
 
 ## Phase 3: Suricata as IDS and as IPS
 
+VyOS has no built-in IDS, so the Finance side was rebuilt on pfSense for this phase. We chose **Suricata** for its pfSense integration, small footprint, and multithreaded engine, and installed it on Alma Linux (Security Onion was tried first but kept becoming unreachable after install).
+
 A Kali Linux attacker ran a Metasploit exploit (`exploit/windows/http/manageengine_connectionid_write`) against a Metasploitable 3 decoy. We ran Suricata in both modes:
 
 1. **IDS (out-of-band):** a pfSense bridge with a **span port** copied WAN traffic to a capture interface. Suricata analyzed the capture with `suricata -r` and logged the attack. It detects but does not block.
@@ -113,18 +115,28 @@ Visitors were plugging into HQ wall jacks. Goal: only registered devices get on 
 | TFTP connected on UDP 69 but transfers failed | TFTP moves data to **random ephemeral ports** | Pinned `--port-range 32000:33000` and opened that range on both firewalls |
 | RADIUS rejected valid VPN users | NPS logs showed requests **falling through to a catch-all policy** that didn't allow EAP-MSCHAPv2 | Allowed EAP-MSCHAPv2 on the network policies |
 | L2TP split-tunnel routes vanished after reboot | Routes weren't pushed to the client | PowerShell startup script to re-add routes |
-| Whole lab network went down | Another team's **port-mirror loop** | Identified and removed the loop |
+| Whole lab network went down | Another team's **port-mirror loop** on the shared network | Ruled out our own IPs and routes, then resumed once the loop was removed |
 | Suricata logs showed the wrong internal IPs | Hosts sat behind extra NAT | Re-addressed hosts so traffic passed through the sensor natively |
 | PacketFence couldn't join AD (HTTP 422) | Missing client packages, not DNS | Installed `realmd`, `sssd`, `adcli`, `krb5-user` and rejoined |
 | EVE-NG VM ran out of disk | Image storage | Grew the disk, then `pvresize`, `lvextend`, `resize2fs` |
+| Metasploitable OVA wouldn't deploy | No permission on the cluster's image service | Deployed from a VM template instead |
 
 ## Lessons learned
 
 - **Read the logs before changing rules.** The RADIUS problem was solved by reading the NPS logs, not by trying more permissive settings.
-- **Check what the service is actually listening on** (`ss -tulpn`) before blaming the firewall.
+- **Check what the service is actually listening on before blaming the firewall.** We spent time opening firewall rules for FTP before finding it was bound to IPv6 only.
+- **Use the firewall's own counters.** On VyOS, `run show firewall <name>` shows which rules packets are hitting, which quickly tells you whether the firewall is the problem.
 - **Protocols with dynamic ports (FTP passive, TFTP) need pinned ranges** to work through strict firewalls.
 - **IDS vs IPS is a business decision:** IDS can't break production traffic, while IPS can stop an attack but can also block legitimate users.
 - **Virtualized labs have limits:** VLAN tagging across nested hypervisors can fail in ways you can't fix without access to the underlying platform.
+- **Script repetitive setup.** Writing a script for client VPN configuration took longer up front but was much faster across seven VPNs.
+
+## What I'd do differently
+
+- **Stronger authentication on every remote-access VPN.** Some relied on pre-shared keys alone; certificate/TLS-based authentication with user credentials would be stronger.
+- **IDS/IPS on every segment.** Only one segment and one host ended up protected by the inline IPS.
+- **Restore strict firewall rules after troubleshooting.** Rules loosened to debug routing and NAT need to be put back.
+- **For NAC in this environment:** run PacketFence inline rather than out-of-band (out-of-band couldn't talk to the virtual switch reliably), and prefer SNMP-based enforcement over RADIUS CoA, which didn't work with the switch here.
 
 ## Team
 

@@ -4,6 +4,8 @@
 listen=YES
 listen_ipv6=NO
 
+# Lab settings. In production, disable anonymous access and anonymous/global
+# write, and prefer SFTP or FTPS over plain FTP.
 anonymous_enable=YES
 local_enable=YES
 write_enable=YES
