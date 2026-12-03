@@ -1,0 +1,23 @@
+# Secrets and keys
+*.key
+*.pem
+*.p12
+*.pfx
+*.ovpn
+*.env
+wg*.conf
+config.xml
+
+# Packet captures and large lab images
+*.pcap
+*.pcapng
+*.ova
+*.iso
+*.qcow2
+*.vmdk
+
+# OS / editor junk
+.obsidian/
+.DS_Store
+Thumbs.db
+desktop.ini

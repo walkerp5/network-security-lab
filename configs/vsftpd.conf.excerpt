@@ -1,0 +1,18 @@
+# /etc/vsftpd/vsftpd.conf (relevant settings, DMZ server)
+
+# Fix for "FTP unreachable over IPv4": vsftpd was bound to IPv6 only.
+listen=YES
+listen_ipv6=NO
+
+anonymous_enable=YES
+local_enable=YES
+write_enable=YES
+
+# Pin passive-mode data ports so the firewall can allow a known range
+pasv_enable=YES
+pasv_min_port=30000
+pasv_max_port=31000
+
+# TFTP (Finance DMZ server only): tftp.service runs
+#   in.tftpd -s /var/lib/tftpboot --port-range 32000:33000
+# so data transfers use a predictable UDP range the firewalls allow.
